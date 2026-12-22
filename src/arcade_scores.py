@@ -25,6 +25,20 @@ class ArcadeScores:
     def unlock(self, achievement):
         self.call("unlock", achievement)
 
+    def personalBest(self, board):
+        # the best kept in this browser, signed in or not, or 0 when there is none
+        return self.number("window.ArcadeScores.personalBest(%s)" % json.dumps(board))
+
+    def keepBest(self, board, value):
+        # keeps value if it is higher than this browser's best; it is never sent anywhere
+        self.call("keepBest", board, value, "desc")
+
+    def number(self, expression):
+        try:
+            return int(self.evaluate("Number(window.ArcadeScores && %s) || 0" % expression))
+        except Exception:
+            return 0
+
     def call(self, name, *args):
         # the arguments go through JSON so a number arrives as a JavaScript number; the
         # promise the client returns is discarded (the calls are fire-and-forget)

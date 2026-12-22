@@ -33,6 +33,21 @@ class BridgeTest(unittest.TestCase):
         self.bridge.submit("best-streak", 1)
         self.bridge.unlock("first-win")
 
+    def test_personalBestAsksThePageForANumber(self):
+        self.evaluate.return_value = 7
+        self.assertEqual(self.bridge.personalBest("best-streak"), 7)
+        self.evaluate.assert_called_once_with(
+            'Number(window.ArcadeScores && window.ArcadeScores.personalBest("best-streak")) || 0')
+
+    def test_personalBestIsZeroWhenThePageFails(self):
+        self.evaluate.side_effect = RuntimeError("no page")
+        self.assertEqual(self.bridge.personalBest("best-streak"), 0)
+
+    def test_keepBestKeepsTheHigherStreak(self):
+        self.bridge.keepBest("best-streak", 4)
+        self.evaluate.assert_called_once_with(
+            'void (window.ArcadeScores && window.ArcadeScores.keepBest("best-streak", 4, "desc"))')
+
 class StartTest(unittest.TestCase):
     def test_desktopGetsNoBridge(self):
         with patch("arcade_scores.sys.platform", "linux"):
@@ -57,7 +72,7 @@ class StartTest(unittest.TestCase):
 
     def test_theVendoredClientIsTheArcadeSocialOne(self):
         with open(arcade_scores.CLIENT_SCRIPT, encoding="utf-8") as source:
-            self.assertTrue(source.readline().startswith("/* arcade-scores.js 0.1.0 (arcade-social, RFC 0014)"))
+            self.assertTrue(source.readline().startswith("/* arcade-scores.js 0.2.0 (arcade-social, RFC 0014)"))
 
 if __name__ == "__main__":
     unittest.main()

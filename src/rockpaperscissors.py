@@ -31,6 +31,8 @@ ties = 0
 # the current run of consecutive wins (a loss or a tie ends it) and the longest this session
 streak = 0
 bestStreak = 0
+# the longest ever in this browser; stays 0 on the desktop, where nothing is kept
+keptStreak = 0
 streakAchievement = 5
 
 # the arcade-social bridge (arcade_scores.ArcadeScores) in the browser build; None on the
@@ -57,8 +59,9 @@ def reportRound(result):
 
 def recordStreak(result):
     # Keeps the win streak and, in the browser build, reports each new best of the session to the
-    # "best-streak" leaderboard and unlocks the "first-win" and "streak-5" achievements.
-    global streak, bestStreak
+    # "best-streak" leaderboard and unlocks the "first-win" and "streak-5" achievements. The
+    # longest streak ever is kept in the browser, with no sign-in.
+    global streak, bestStreak, keptStreak
     if result != "win":
         streak = 0
         return
@@ -69,6 +72,9 @@ def recordStreak(result):
         return
     if newBest:
         scores.submit("best-streak", streak)
+    if streak > keptStreak:
+        keptStreak = streak
+        scores.keepBest("best-streak", streak)
     if wins == 1:
         scores.unlock("first-win")
     if streak == streakAchievement:
@@ -143,6 +149,7 @@ async def decisionScreen():
         graphik.drawText("Losses: " + str(losses), 50, 50, 15, black)
         graphik.drawText("Ties: " + str(ties), 50, 75, 15, black)
         graphik.drawText("Streak: " + str(streak), 50, 100, 15, black)
+        graphik.drawText("Best: " + str(max(bestStreak, keptStreak)), 50, 125, 15, black)
         await endFrame()
 
         if chosenMove is not None:
@@ -191,7 +198,7 @@ async def lose(p, c):
     await resultScreen("You lost!", p, c)
 
 async def main(reportUsage=False):
-    global gameDisplay, graphik, clock, usage, scores
+    global gameDisplay, graphik, clock, usage, scores, keptStreak
     # the trace client sends from a background thread, which the browser build cannot start
     if reportUsage and not runningInBrowser():
         usage = startUsageReporting()
@@ -201,6 +208,8 @@ async def main(reportUsage=False):
         random.seed(time.time_ns())
         # high scores go to arcade-social from the browser build only
         scores = arcade_scores.start()
+        if scores is not None:
+            keptStreak = scores.personalBest("best-streak")
     pygame.init()
     gameDisplay = pygame.display.set_mode((displayWidth, displayHeight))
     graphik = Graphik(gameDisplay)

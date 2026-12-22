@@ -67,6 +67,7 @@ class CounterResettingTestCase(unittest.TestCase):
         rockpaperscissors.ties = 0
         rockpaperscissors.streak = 0
         rockpaperscissors.bestStreak = 0
+        rockpaperscissors.keptStreak = 0
 
 class GetComputerChoiceTest(unittest.TestCase):
     def test_rollOfOneIsRock(self):
@@ -271,6 +272,15 @@ class DecisionScreenTest(CounterResettingTestCase):
         text = drawnText(self.runDecisionScreen())
         self.assertIn("Streak: 4", text)
 
+    def test_tallyShowsTheLongestStreak(self):
+        rockpaperscissors.bestStreak = 6
+        self.assertIn("Best: 6", drawnText(self.runDecisionScreen()))
+
+    def test_tallyShowsTheStreakKeptFromEarlierVisits(self):
+        rockpaperscissors.bestStreak = 2
+        rockpaperscissors.keptStreak = 9
+        self.assertIn("Best: 9", drawnText(self.runDecisionScreen()))
+
 class PressLandedOnTest(unittest.TestCase):
     # a 100x100 box at (200, 300), the size and row of the decision screen's buttons
     box = (200, 300, 100, 100)
@@ -365,12 +375,23 @@ class MainTest(unittest.TestCase):
 
     def test_browserLaunchStartsTheScoresBridge(self):
         self.addCleanup(setattr, rockpaperscissors, "scores", None)
+        self.addCleanup(setattr, rockpaperscissors, "keptStreak", 0)
         with patch("rockpaperscissors.decisionScreen", new_callable=AsyncMock), \
                 patch("rockpaperscissors.sys.platform", "emscripten"), \
                 patch("rockpaperscissors.arcade_scores.start") as start:
+            start.return_value.personalBest.return_value = 7
             asyncio.run(rockpaperscissors.main(reportUsage=True))
         start.assert_called_once_with()
         self.assertIs(rockpaperscissors.scores, start.return_value)
+        start.return_value.personalBest.assert_called_once_with("best-streak")
+        self.assertEqual(rockpaperscissors.keptStreak, 7)
+
+    def test_aBrowserLaunchWithoutTheBridgeKeepsNoBest(self):
+        with patch("rockpaperscissors.decisionScreen", new_callable=AsyncMock), \
+                patch("rockpaperscissors.sys.platform", "emscripten"), \
+                patch("rockpaperscissors.arcade_scores.start", return_value=None):
+            asyncio.run(rockpaperscissors.main(reportUsage=True))
+        self.assertEqual(rockpaperscissors.keptStreak, 0)
 
     def test_desktopLaunchStartsNoScoresBridge(self):
         self.addCleanup(setattr, rockpaperscissors, "usage", None)
@@ -469,6 +490,12 @@ class StreakTest(CounterResettingTestCase):
     def test_onlyANewBestOfTheSessionIsSubmitted(self):
         self.play("win", "win", "lose", "win", "win", "win", "tie", "win")
         self.assertEqual(self.submitted(), [("best-streak", 1), ("best-streak", 2), ("best-streak", 3)])
+
+    def test_onlyAStreakLongerThanAnyBeforeIsKept(self):
+        rockpaperscissors.keptStreak = 2
+        self.play("win", "win", "win", "lose", "win")
+        self.assertEqual([c.args for c in self.scores.keepBest.call_args_list], [("best-streak", 3)])
+        self.assertEqual(rockpaperscissors.keptStreak, 3)
 
     def test_lossesAndTiesSubmitNothing(self):
         self.play("lose", "tie")

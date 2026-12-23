@@ -23,6 +23,11 @@ class BridgeTest(unittest.TestCase):
         self.evaluate.assert_called_once_with(
             'void (window.ArcadeScores && window.ArcadeScores.unlock("first-win"))')
 
+    def test_reachedCallsTheClient(self):
+        self.bridge.reached("first-round")
+        self.evaluate.assert_called_once_with(
+            'void (window.ArcadeScores && window.ArcadeScores.reached("first-round"))')
+
     def test_argumentsAreQuotedAsJson(self):
         self.bridge.unlock('x"); alert(1); ("')
         expression = self.evaluate.call_args.args[0]
@@ -72,7 +77,7 @@ class StartTest(unittest.TestCase):
 
     def test_theVendoredClientIsTheArcadeSocialOne(self):
         with open(arcade_scores.CLIENT_SCRIPT, encoding="utf-8") as source:
-            self.assertTrue(source.readline().startswith("/* arcade-scores.js 0.2.0 (arcade-social, RFC 0014)"))
+            self.assertTrue(source.readline().startswith("/* arcade-scores.js 0.3.0 (arcade-social, RFC 0014)"))
 
 if __name__ == "__main__":
     unittest.main()

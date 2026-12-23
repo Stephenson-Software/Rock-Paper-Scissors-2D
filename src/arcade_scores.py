@@ -25,6 +25,10 @@ class ArcadeScores:
     def unlock(self, achievement):
         self.call("unlock", achievement)
 
+    def reached(self, milestone):
+        # tells the page how far the player got; arcade counts it without saying who
+        self.call("reached", milestone)
+
     def personalBest(self, board):
         # the best kept in this browser, signed in or not, or 0 when there is none
         return self.number("window.ArcadeScores.personalBest(%s)" % json.dumps(board))

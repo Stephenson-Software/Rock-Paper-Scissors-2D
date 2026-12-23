@@ -502,6 +502,13 @@ class StreakTest(CounterResettingTestCase):
         self.scores.submit.assert_not_called()
         self.scores.unlock.assert_not_called()
 
+    def test_onlyTheFirstRoundAnnouncesFirstRound(self):
+        self.scores.reached.assert_not_called()
+        self.play("lose")
+        self.scores.reached.assert_called_once_with("first-round")
+        self.play("win", "tie")
+        self.scores.reached.assert_called_once_with("first-round")
+
     def test_theFirstWinUnlocksFirstWinOnce(self):
         self.play("lose", "win", "win", "lose", "win")
         self.assertEqual(self.unlocked(), ["first-win"])

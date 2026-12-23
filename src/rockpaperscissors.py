@@ -60,8 +60,11 @@ def reportRound(result):
 def recordStreak(result):
     # Keeps the win streak and, in the browser build, reports each new best of the session to the
     # "best-streak" leaderboard and unlocks the "first-win" and "streak-5" achievements. The
-    # longest streak ever is kept in the browser, with no sign-in.
+    # longest streak ever is kept in the browser, with no sign-in. The first round of a visit is
+    # announced to the page as the "first-round" milestone.
     global streak, bestStreak, keptStreak
+    if scores is not None and wins + losses + ties == 1:
+        scores.reached("first-round")
     if result != "win":
         streak = 0
         return
